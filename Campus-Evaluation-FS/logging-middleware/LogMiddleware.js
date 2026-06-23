@@ -23,3 +23,5 @@ const Log=async(stack,level,package,message)=>{
         console.log(err);
     }
 }
+
+module.exports=Log;
