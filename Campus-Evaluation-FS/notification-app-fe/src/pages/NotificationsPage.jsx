@@ -1,86 +1,61 @@
-import { useState } from "react";
-import {
-  Alert,
-  Badge,
-  Box,
-  CircularProgress,
-  Divider,
-  Pagination,
-  Stack,
-  Typography,
-} from "@mui/material";
-import NotificationsIcon from "@mui/icons-material/Notifications";
+import { useMemo, useState } from "react";
 
-import { NotificationCard } from "../components/NotificationCard";
 import { NotificationFilter } from "../components/NotificationFilter";
 import { useNotifications } from "../hooks/useNotifications";
 
+const PAGE_SIZE = 6;
+
+function sortByTimestampDesc(items) {
+  return [...items].sort((left, right) => {
+    const leftTime = new Date(String(left.Timestamp).replace(" ", "T")).getTime();
+    const rightTime = new Date(String(right.Timestamp).replace(" ", "T")).getTime();
+
+    return rightTime - leftTime;
+  });
+}
+
 export function NotificationsPage() {
-  const [filter, setFilter] = useState();
-  const [page, setPage] = useState("1");
+  const [filter, setFilter] = useState("All");
 
-  const { notifications, totalPages, loading, error } = useNotifications();
+  const { notifications, loading, error } = useNotifications();
 
-  const unreadCount = 2;
+  const sortedNotifications = useMemo(() => sortByTimestampDesc(notifications), [notifications]);
+
+  const filteredNotifications = useMemo(() => {
+    if (filter === "All") {
+      return sortedNotifications;
+    }
+
+    return sortedNotifications.filter((notification) => notification.Type === filter);
+  }, [filter, sortedNotifications]);
 
   const handleFilterChange = (newFilter) => {
-
-  };
-
-  const handlePageChange = (_, newPage) => {
-
+    setFilter(newFilter);
   };
 
   return (
-    <Box sx={{ maxWidth: 720, mx: "auto", px: 2, py: 4 }}>
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
-        <Badge badgeContent={unreadCount} color="primary" max={99}>
-          <NotificationsIcon sx={{ fontSize: 28 }} />
-        </Badge>
-        <Typography variant="h5" fontWeight={700}>
-          Notifications
-        </Typography>
-      </Stack>
+    <main style={{ padding: 16, fontFamily: "Arial, sans-serif" }}>
+      <h1 style={{ marginTop: 0 }}>Notifications</h1>
 
-      <Divider sx={{ mb: 3 }} />
+      <NotificationFilter value={filter} onChange={handleFilterChange} />
 
-      <Box sx={{ marginBottom: 3 }}>
-        <NotificationFilter value={filter} onChange={handleFilterChange} />
-      </Box>
+      {loading && <p>Loading notifications...</p>}
 
-      {true && (
-        <Box display="flex" justifyContent="center" py={6}>
-          <CircularProgress />
-        </Box>
-      )}
+      {!loading && error && <p>Error: {error}</p>}
 
-      {!loading && error && (
-        <Alert severity="error">Failed to load notifications: {error}</Alert>
-      )}
+      {!loading && !error && filteredNotifications.length === 0 && <p>No notifications found.</p>}
 
-      {loading && !error && notifications.length == "0" && (
-        <Alert severity="info">Something message</Alert>
-      )}
-
-      {loading && !error && notifications.length > 0 && (
-        <Stack spacing={1.5}>
-          {notifications.map((n) => (
-            <></>
+      {!loading && !error && filteredNotifications.length > 0 && (
+        <ul style={{ paddingLeft: 20 }}>
+          {filteredNotifications.map((notification) => (
+            <li key={notification.ID} style={{ marginBottom: 12 }}>
+              <strong>{notification.Type}</strong> - {notification.Message}
+              <div>{notification.Timestamp}</div>
+              <div>{notification.ID}</div>
+            </li>
           ))}
-        </Stack>
+        </ul>
       )}
-
-      {!loading && (
-        <Box display="flex" justifyContent="center" mt={4}>
-          <Pagination
-            count={totalPages}
-            page={page}
-            onChange={handlePageChange}
-            color="primary"
-            shape="rounded"
-          />
-        </Box>
-      )}
-    </Box>
+    </main>
   );
 }
